@@ -64,6 +64,31 @@ function updatePrepBell() {
 }
 updatePrepBell()
 
+// Copy only the public installation URL, even from a local or offline launch.
+const shareLink = $('shareLink')
+shareLink.value = 'https://josephctyler.github.io/Meditation/'
+let copyTimeout
+function resetShare() {
+  clearTimeout(copyTimeout)
+  shareLink.hidden = true
+  $('copyStatus').textContent = 'Copy link'
+}
+$('share').onclick = async () => {
+  resetShare()
+  try {
+    await navigator.clipboard.writeText(shareLink.value)
+    $('copyStatus').textContent = 'Copied'
+    copyTimeout = setTimeout(resetShare, 2000)
+  } catch {
+    // Allow manual copying if the browser blocks clipboard access.
+    if (state !== 'settings') return
+    $('copyStatus').textContent = 'Copy manually'
+    shareLink.hidden = false
+    shareLink.focus()
+    shareLink.select()
+  }
+}
+
 // Resume during the tap and prime the output before any delayed strikes.
 let context, source, playback = 0
 const buffers = new Map()
@@ -150,6 +175,7 @@ function enter(next) {
   state = document.body.dataset.state = next
   const ready = state === 'ready'
   const paused = state === 'paused'
+  if (state === 'settings') resetShare()
   $('settings').hidden = state !== 'settings'
   document.querySelector('main').hidden = state === 'settings'
   $('gear').disabled = !ready && !paused

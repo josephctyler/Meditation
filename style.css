@@ -87,5 +87,11 @@ select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; heigh
 #minutes { position: relative }
 @media (max-width: 359px) {
   #settings { padding-inline: 12px }
-  .row label { font-size: 15px }
+  .row label, #share { font-size: 15px }
+}
+#share { width: 100%; justify-content: space-between }
+#copyStatus { font-size: 16px; color: var(--muted) }
+#shareLink {
+  width: 100%; font-size: 16px; padding: 8px 0; background: transparent; color: inherit;
+  border: none; -webkit-user-select: text; user-select: text;
 }
