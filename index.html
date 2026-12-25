@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Meditation</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="icon" href="./icon-192.png">
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: #f4f6f2;
+      color: #203c35;
+      font: 1rem system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+               max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    main { width: min(100%, 23rem); text-align: center }
+    h1 { font-size: 1.5rem; font-weight: 550; margin: 0 }
+    #time {
+      font-size: clamp(4rem, 21vw, 5.5rem);
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      margin: 4vh 0;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px }
+    button {
+      flex: 1;
+      font: inherit;
+      font-weight: 550;
+      color: inherit;
+      background: #e1e9e3;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 8px;
+      touch-action: manipulation;
+    }
+    #start { background: #24584c; color: white }
+    button:disabled { opacity: .45 }
+    dl { margin: 5vh 0 0; font-size: .92rem }
+    dl div { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #ccd6cf }
+    dd { margin: 0; font-weight: 600 }
+    #warning:empty { display: none }
+  </style>
+  <script src="./timer.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Meditation</h1>
+    <div id="time" role="timer">00:10</div>
+    <div class="controls">
+      <button id="start">Start</button>
+      <button id="pause" disabled>Pause</button>
+      <button id="reset">Reset</button>
+    </div>
+    <dl aria-live="polite">
+      <div><dt>Standalone</dt><dd id="mode">Checking…</dd></div>
+      <div><dt>Offline assets</dt><dd id="offline">Checking…</dd></div>
+      <div><dt>Screen wake lock</dt><dd id="wake">Idle</dd></div>
+    </dl>
+    <p role="alert" id="warning"></p>
+  </main>
+</body>
+</html>
