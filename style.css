@@ -85,3 +85,7 @@ select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; heigh
 }
 .single.clock #minutes::before { opacity: 1 }
 #minutes { position: relative }
+@media (max-width: 359px) {
+  #settings { padding-inline: 12px }
+  .row label { font-size: 15px }
+}

@@ -8,13 +8,18 @@ const fields = {
   duration: ['Meditation time', 20, durations],
   prep: ['Preparation', '10', { 0: '0 sec', 10: '10 sec' }],
   interval: ['Intervals', '0', { 0: 'None', 5: '5 min', 10: '10 min', 15: '15 min', 20: '20 min', 30: '30 min' }],
-  opening: ['Opening bell', 'bowl', bells],
-  middle: ['Interval bell', 'chime', bells],
+  prepBell: ['Preparation bell', 'bowl', bells],
+  sessionBell: ['Start & intervals', 'chime', bells],
   closing: ['Closing bell', 'temple', bells],
   appearance: ['Appearance', 'system', { system: 'System', light: 'Light', dark: 'Dark' }]
 }
 let saved
 try { saved = JSON.parse(localStorage.getItem('meditation')) } catch {}
+// Keep existing sound choices after splitting the cues by phase.
+if (saved && typeof saved === 'object') {
+  saved.prepBell ??= saved.opening
+  saved.sessionBell ??= saved.middle
+}
 const prefs = {}
 function save() {
   try { localStorage.setItem('meditation', JSON.stringify(prefs)) } catch {}
@@ -47,11 +52,17 @@ for (const [key, [label, fallback, options]] of Object.entries(fields)) {
   select.onchange = () => {
     silence()
     prefs[key] = key === 'duration' ? Number(select.value) : select.value
+    if (key === 'prep') updatePrepBell()
     if (preview) preview.disabled = select.value === 'none'
     save()
     theme()
   }
 }
+
+function updatePrepBell() {
+  $('prepBell').closest('.row').hidden = prefs.prep === '0'
+}
+updatePrepBell()
 
 // Resume during the tap and prime the output before any delayed strikes.
 let context, source, playback = 0
@@ -163,7 +174,7 @@ function home() {
 function start() {
   if (state !== 'ready' || document.hidden) return
   unlock()
-  for (const key of ['opening', 'middle', 'closing']) {
+  for (const key of ['prepBell', 'sessionBell', 'closing']) {
     if (context && prefs[key] !== 'none') buffer(prefs[key])
   }
   if (!+prefs.prep) return meditate()
@@ -171,7 +182,7 @@ function start() {
   deadline = performance.now() + Number(prefs.prep) * 1000
   enter(phase)
   tick()
-  strike(prefs.opening)
+  strike(prefs.prepBell)
 }
 function meditate() {
   phase = 'meditating'
@@ -179,7 +190,7 @@ function meditate() {
   deadline = performance.now() + prefs.duration * 60000
   enter(phase)
   tick()
-  strike(prefs.opening)
+  strike(prefs.sessionBell)
 }
 function tick() {
   if (!active()) return
@@ -214,7 +225,7 @@ function tick() {
   if (elapsed >= nextBell) {
     const period = +prefs.interval * 60000
     nextBell = (Math.floor(elapsed / period) + 1) * period
-    strike(prefs.middle)
+    strike(prefs.sessionBell)
   }
 }
 $('surface').onclick = () => {
