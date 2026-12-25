@@ -55,7 +55,7 @@ body > svg { position: absolute; width: 0; height: 0 }
 #lower > * { grid-area: 1/1; transition: opacity .22s, transform .16s }
 #start { width: 76px; height: 76px }
 #start svg { width: 44px; height: 44px }
-#count { font-size: 40px; font-weight: 300; color: var(--muted); font-variant-numeric: tabular-nums }
+#count { font-size: 48px; font-weight: 300; color: var(--muted); font-variant-numeric: tabular-nums }
 #exit { left: 12px; right: auto }
 #gear { z-index: 1 }
 #gear, #start, #count, #exit { opacity: 0; pointer-events: none }

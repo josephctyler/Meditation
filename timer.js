@@ -2,7 +2,10 @@
 const $ = id => document.getElementById(id)
 const pad = n => String(n).padStart(2, '0')
 const bells = { none: 'None', bowl: 'Singing bowl', temple: 'Temple bell', chime: 'Soft chime', gong: 'Gong' }
+const durations = {}
+for (let minutes = 5; minutes <= 60; minutes += 5) durations[minutes] = minutes + ' min'
 const fields = {
+  duration: ['Meditation time', 20, durations],
   prep: ['Preparation', '10', { 0: '0 sec', 10: '10 sec' }],
   interval: ['Intervals', '0', { 0: 'None', 5: '5 min', 10: '10 min', 15: '15 min', 20: '20 min', 30: '30 min' }],
   opening: ['Opening bell', 'bowl', bells],
@@ -12,9 +15,7 @@ const fields = {
 }
 let saved
 try { saved = JSON.parse(localStorage.getItem('meditation')) } catch {}
-const prefs = { duration: 20 }
-const valid = saved?.duration
-if (Number.isInteger(valid) && valid >= 5 && valid <= 60 && valid % 5 === 0) prefs.duration = valid
+const prefs = {}
 function save() {
   try { localStorage.setItem('meditation', JSON.stringify(prefs)) } catch {}
 }
@@ -26,15 +27,18 @@ function theme() {
   document.querySelector('[name=theme-color]').content = dark ? '#000000' : '#ffffff'
 }
 for (const [key, [label, fallback, options]] of Object.entries(fields)) {
+  const id = key === 'duration' ? 'sessionLength' : key
   const row = document.createElement('div')
   row.className = 'row'
-  row.innerHTML = `<label for="${key}">${label}</label>
+  row.innerHTML = `<label for="${id}">${label}</label>
     ${options === bells ? `<button class="preview" aria-label="Preview ${label.toLowerCase()}"><svg><use href="#play"/></svg></button>` : ''}
-    <div class="select"><select id="${key}"></select></div>`
+    <div class="select"><select id="${id}"></select></div>`
   $('rows').append(row)
-  const select = $(key)
+  const select = $(id)
   for (const [value, name] of Object.entries(options)) select.add(new Option(name, value))
-  select.value = prefs[key] = Object.keys(options).includes(saved?.[key]) ? saved[key] : fallback
+  const value = saved?.[key]
+  const valid = typeof value === typeof fallback && Object.keys(options).includes(String(value))
+  select.value = prefs[key] = valid ? value : fallback
   const preview = row.querySelector('button')
   if (preview) {
     preview.disabled = select.value === 'none'
@@ -42,7 +46,7 @@ for (const [key, [label, fallback, options]] of Object.entries(fields)) {
   }
   select.onchange = () => {
     silence()
-    prefs[key] = select.value
+    prefs[key] = key === 'duration' ? Number(select.value) : select.value
     if (preview) preview.disabled = select.value === 'none'
     save()
     theme()
@@ -92,7 +96,16 @@ async function strike(name, done) {
   if (!sound) return done?.()
   source = context.createBufferSource()
   source.buffer = sound
-  source.connect(context.destination)
+  // The long bowl tail should fade smoothly before the second strike.
+  if (phase === 'preparing' && sound.duration > Number(prefs.prep)) {
+    const gain = context.createGain()
+    const end = context.currentTime + Math.max(0, deadline - performance.now()) / 1000
+    gain.gain.setValueAtTime(1, Math.max(context.currentTime, end - 1))
+    gain.gain.linearRampToValueAtTime(0, end)
+    source.connect(gain).connect(context.destination)
+  } else {
+    source.connect(context.destination)
+  }
   source.onended = () => {
     if (ticket !== playback) return
     source = null
@@ -133,7 +146,7 @@ function enter(next) {
   $('start').disabled = $('duration').disabled = !ready
   $('exit').disabled = !paused
   $('surface').hidden = ready || state === 'settings'
-  $('dial').classList.toggle('clock', phase === 'meditating' && !ready)
+  $('dial').classList.toggle('clock', phase === 'preparing' || phase === 'meditating')
   if (active()) pulse = setInterval(tick, 100)
   wake()
 }
@@ -155,9 +168,10 @@ function start() {
   }
   if (!+prefs.prep) return meditate()
   phase = 'preparing'
-  deadline = performance.now() + 10000
+  deadline = performance.now() + Number(prefs.prep) * 1000
   enter(phase)
   tick()
+  strike(prefs.opening)
 }
 function meditate() {
   phase = 'meditating'
@@ -238,7 +252,7 @@ function align() {
   dial.style.setProperty('--shift', shift + 'px')
 }
 function showDuration() {
-  slider.value = prefs.duration
+  $('sessionLength').value = slider.value = prefs.duration
   slider.setAttribute('aria-valuetext', prefs.duration + ' minutes')
   $('minutes').textContent = prefs.duration
   dial.classList.toggle('single', prefs.duration === 5)
