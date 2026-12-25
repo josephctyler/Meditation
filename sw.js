@@ -1,7 +1,7 @@
 // Bump this version whenever a cached file changes.
 const prefix = 'meditation-' + self.registration.scope + '-'
-const version = prefix + '1'
-const assets = ['index.html', 'timer.js', 'manifest.webmanifest',
+const version = prefix + '2'
+const assets = ['index.html', 'timer.js', 'style.css', 'bowl.wav', 'chime.wav', 'gong.wav', 'temple.wav', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png']
 
 self.addEventListener('install', event => {
@@ -25,13 +25,4 @@ self.addEventListener('fetch', event => {
   const key = request.mode === 'navigate' ? 'index.html' : request
   event.respondWith(caches.match(key, { cacheName: version })
     .then(hit => hit || fetch(request)))
-})
-
-self.addEventListener('message', event => {
-  if (event.data !== 'check') return
-  event.waitUntil((async () => {
-    const cache = await caches.open(version)
-    const hits = await Promise.all(assets.map(path => cache.match(path)))
-    event.ports[0].postMessage(hits.every(Boolean))
-  })())
 })

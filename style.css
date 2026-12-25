@@ -1,0 +1,92 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+:root {
+  color-scheme: light;
+  --paper: white; --ink: #171717; --muted: #696969; --pause: #ededed;
+  --button: #626262; --label: white;
+  --ease: cubic-bezier(.2,.75,.25,1);
+}
+:root.dark {
+  color-scheme: dark;
+  --paper: black; --ink: #f5f5f5; --muted: #aaa; --pause: #191919;
+  --button: #ddd; --label: #151515;
+}
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  -webkit-user-select: none; user-select: none; overscroll-behavior: none;
+  transition: background-color 220ms;
+}
+body[data-state=paused] { background: var(--pause) }
+main, #settings {
+  position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  max-width: 560px; margin-inline: auto;
+}
+main { touch-action: none }
+button, select { font: inherit; color: inherit; background: none; border: none;
+  padding: 0; cursor: pointer; touch-action: manipulation; appearance: none }
+button { display: grid; place-items: center; width: 52px; height: 52px;
+  transition: opacity .2s, transform .16s }
+[hidden] { display: none !important }
+button:active:not(#surface) { transform: scale(.94) }
+svg { width: 26px; height: 26px; stroke: currentColor; fill: none;
+  stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round }
+body > svg { position: absolute; width: 0; height: 0 }
+.corner { position: absolute; right: 12px; top: 12px; color: var(--muted) }
+#dial, #lower {
+  position: absolute; left: 50%; transform: translate(-50%, -50%);
+  display: grid; place-items: center;
+}
+#dial { cursor: ns-resize;
+  top: 45%; font-size: min(28vw, 120px, 32svh); font-weight: 200;
+  font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: 1.2;
+}
+#readout { display: flex; align-items: baseline; white-space: nowrap }
+#unit {
+  font-size: .26em; letter-spacing: -.025em; font-weight: 350; color: var(--muted);
+  margin-left: .4em; transition: opacity .2s;
+}
+#minutes, #seconds { transition: transform 430ms var(--ease), opacity 320ms }
+#seconds { position: absolute; left: 100%; opacity: 0; pointer-events: none }
+.clock #minutes { transform: translateX(var(--shift)) }
+.clock #seconds { transform: translateX(var(--tail)); opacity: 1 }
+.clock #unit { opacity: 0 }
+#duration { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0; pointer-events: none; touch-action: none }
+#dial:has(:focus-visible) { outline: 2px solid var(--muted); outline-offset: 5px }
+#surface { position: absolute; inset: 0; width: 100%; height: 100% }
+#lower { top: 80%; pointer-events: none }
+#lower > * { grid-area: 1/1; transition: opacity .22s, transform .16s }
+#start { background: var(--button); color: var(--label); border-radius: 50px;
+  width: 132px; height: 64px; font-size: 19px; font-weight: 500 }
+#count { font-size: 40px; font-weight: 300; color: var(--muted); font-variant-numeric: tabular-nums }
+#actions { display: flex; gap: 44px }
+#actions button { width: 72px; height: 72px }
+#actions svg { width: 30px; height: 30px }
+#gear, #start, #count, #actions { opacity: 0; pointer-events: none }
+[data-state=ready] :is(#gear,#start), [data-state=paused] #actions {
+  opacity: 1; pointer-events: auto;
+}
+[data-state=preparing] #count { opacity: 1 }
+#settings { padding: 0 clamp(20px,6vw,36px) 20px; overflow: auto }
+h1 { margin: 0 0 4svh; height: 76px; display: flex; align-items: center;
+  font-size: 25px; letter-spacing: -.03em; font-weight: 500 }
+.row { display: flex; align-items: center; min-height: clamp(56px,8svh,72px); flex-wrap: wrap }
+label { margin-right: auto }
+.select { position: relative; color: var(--muted) }
+.select::after { content: ''; position: absolute; top: 43%; right: 3px;
+  width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); pointer-events: none }
+select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; height: 48px; font-size: 16px }
+.preview { width: 44px; height: 48px; color: var(--muted) }
+.preview svg { width: 16px; height: 16px }
+.preview:disabled { opacity: .3 }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important }
+  button:active { transform: none !important }
+}
+.single #minutes::before {
+  content: '0'; position: absolute; right: 100%; opacity: 0; transition: opacity .3s;
+}
+.single.clock #minutes::before { opacity: 1 }
+#minutes { position: relative }

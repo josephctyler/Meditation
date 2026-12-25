@@ -1,129 +1,279 @@
-const byId = id => document.getElementById(id)
-const duration = 10000
-let remaining = duration
-let deadline = 0
-let interval = null
-let lock
-let audio
-let tone
-
-function render() {
-  byId('time').textContent = '00:' + String(Math.ceil(remaining / 1000)).padStart(2, '0')
-  byId('start').disabled = interval !== null
-  byId('pause').disabled = interval === null
+'use strict'
+const $ = id => document.getElementById(id)
+const pad = n => String(n).padStart(2, '0')
+const bells = { none: 'None', bowl: 'Singing bowl', temple: 'Temple bell', chime: 'Soft chime', gong: 'Gong' }
+const fields = {
+  prep: ['Preparation', '10', { 0: '0 sec', 10: '10 sec' }],
+  interval: ['Intervals', '0', { 0: 'None', 5: '5 min', 10: '10 min', 15: '15 min', 20: '20 min', 30: '30 min' }],
+  opening: ['Opening bell', 'bowl', bells],
+  middle: ['Interval bell', 'chime', bells],
+  closing: ['Closing bell', 'temple', bells],
+  appearance: ['Appearance', 'system', { system: 'System', light: 'Light', dark: 'Dark' }]
+}
+let saved
+try { saved = JSON.parse(localStorage.getItem('meditation')) } catch {}
+const prefs = { duration: 20 }
+const valid = saved?.duration
+if (Number.isInteger(valid) && valid >= 5 && valid <= 60 && valid % 5 === 0) prefs.duration = valid
+function save() {
+  try { localStorage.setItem('meditation', JSON.stringify(prefs)) } catch {}
 }
 
-async function keepAwake(run) {
-  if (!navigator.wakeLock) return
-  try {
-    const sentinel = await navigator.wakeLock.request('screen')
-    if (interval !== run || document.hidden) {
-      await sentinel.release()
-      return
-    }
-    lock = sentinel
-    byId('wake').textContent = 'Active'
-    sentinel.onrelease = () => {
-      if (lock === sentinel) byId('wake').textContent = 'Released'
-    }
-  } catch {
-    if (interval === run) byId('wake').textContent = 'Unavailable'
+const systemDark = matchMedia('(prefers-color-scheme: dark)')
+function theme() {
+  const dark = prefs.appearance === 'dark' || (prefs.appearance === 'system' && systemDark.matches)
+  document.documentElement.classList.toggle('dark', dark)
+  document.querySelector('[name=theme-color]').content = dark ? '#000000' : '#ffffff'
+}
+for (const [key, [label, fallback, options]] of Object.entries(fields)) {
+  const row = document.createElement('div')
+  row.className = 'row'
+  row.innerHTML = `<label for="${key}">${label}</label>
+    ${options === bells ? `<button class="preview" aria-label="Preview ${label.toLowerCase()}"><svg><use href="#play"/></svg></button>` : ''}
+    <div class="select"><select id="${key}"></select></div>`
+  $('rows').append(row)
+  const select = $(key)
+  for (const [value, name] of Object.entries(options)) select.add(new Option(name, value))
+  select.value = prefs[key] = Object.keys(options).includes(saved?.[key]) ? saved[key] : fallback
+  const preview = row.querySelector('button')
+  if (preview) {
+    preview.disabled = select.value === 'none'
+    preview.onclick = () => { unlock(); strike(prefs[key]) }
+  }
+  select.onchange = () => {
+    silence()
+    prefs[key] = select.value
+    if (preview) preview.disabled = select.value === 'none'
+    save()
+    theme()
   }
 }
 
-function stop() {
-  clearInterval(interval)
-  interval = null
-  lock?.release().catch(() => {})
-  lock = null
-  byId('wake').textContent = navigator.wakeLock ? 'Idle' : 'Unsupported'
-  tone?.disconnect()
-  tone = null
-  render()
+// Resume during the tap and prime the output before any delayed strikes.
+let context, source, playback = 0
+const buffers = new Map()
+function unlock() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'
+  } catch {}
+  try {
+    context ??= new AudioContext()
+    context.resume().catch(() => {})
+    const silent = context.createBufferSource()
+    silent.buffer = context.createBuffer(1, 1, context.sampleRate)
+    silent.connect(context.destination)
+    silent.start()
+  } catch {}
+}
+function silence() {
+  playback++
+  if (source) {
+    source.onended = null
+    source.stop()
+    source.disconnect()
+    source = null
+  }
+}
+function buffer(name) {
+  if (!buffers.has(name)) {
+    buffers.set(name, fetch('./' + name + '.wav')
+      .then(response => response.arrayBuffer()).then(bytes => context.decodeAudioData(bytes))
+      .catch(() => { buffers.delete(name); return null }))
+  }
+  return buffers.get(name)
+}
+async function strike(name, done) {
+  silence()
+  const ticket = playback
+  if (!context || name === 'none') return done?.()
+  if (context.state !== 'running') context.resume().catch(() => {})
+  const sound = await buffer(name)
+  if (ticket !== playback || document.hidden) return
+  if (!sound) return done?.()
+  source = context.createBufferSource()
+  source.buffer = sound
+  source.connect(context.destination)
+  source.onended = () => {
+    if (ticket !== playback) return
+    source = null
+    done?.()
+  }
+  source.start()
 }
 
-function reset() {
-  remaining = duration
-  stop()
+// One monotonic deadline per phase. Pausing stores the exact unspent time.
+let state, phase, deadline, left, pulse, nextBell, lock, lockRequest = 0
+let lastSecond, finishDelay
+const active = () => state === 'preparing' || state === 'meditating'
+async function wake() {
+  const ticket = ++lockRequest
+  if (!active()) {
+    lock?.release().catch(() => {})
+    lock = null
+  } else if (!lock && navigator.wakeLock) {
+    try {
+      const held = await navigator.wakeLock.request('screen')
+      if (ticket !== lockRequest || document.hidden) return await held.release()
+      lock = held
+      held.onrelease = () => { if (lock === held) lock = null }
+    } catch {}
+  }
 }
-
-function chime() {
-  if (audio?.state !== 'running') {
-    byId('warning').textContent = 'Sound unavailable. Tap Start to retry.'
+function enter(next) {
+  clearInterval(pulse)
+  clearTimeout(finishDelay)
+  lastSecond = null
+  state = document.body.dataset.state = next
+  const ready = state === 'ready'
+  const paused = state === 'paused'
+  $('settings').hidden = state !== 'settings'
+  document.querySelector('main').hidden = state === 'settings'
+  $('gear').disabled = $('start').disabled = $('duration').disabled = !ready
+  $('actions').inert = !paused
+  $('surface').hidden = ready || state === 'settings'
+  $('dial').classList.toggle('clock', phase === 'meditating' && !ready)
+  if (active()) pulse = setInterval(tick, 100)
+  wake()
+}
+function home() {
+  silence()
+  phase = null
+  enter('ready')
+  theme()
+  showDuration()
+}
+function start() {
+  if (state !== 'ready' || document.hidden) return
+  unlock()
+  for (const key of ['opening', 'middle', 'closing']) {
+    if (context && prefs[key] !== 'none') buffer(prefs[key])
+  }
+  if (!+prefs.prep) return meditate()
+  phase = 'preparing'
+  deadline = performance.now() + 10000
+  enter(phase)
+  tick()
+}
+function meditate() {
+  phase = 'meditating'
+  nextBell = +prefs.interval * 60000 || Infinity
+  deadline = performance.now() + prefs.duration * 60000
+  enter(phase)
+  tick()
+  strike(prefs.opening)
+}
+function tick() {
+  if (!active()) return
+  if (document.hidden) return home()
+  left = Math.max(0, deadline - performance.now())
+  const seconds = Math.ceil(left / 1000)
+  if (seconds === lastSecond) return
+  lastSecond = seconds
+  if (phase === 'preparing') {
+    if (!left) return meditate()
+    $('count').textContent = pad(seconds)
+    $('surface').ariaLabel = 'Pause preparation, ' + seconds + ' seconds'
     return
   }
-  const now = audio.currentTime
-  tone = audio.createOscillator()
-  tone.frequency.value = 660
-  const volume = audio.createGain()
-  volume.gain.setValueAtTime(0, now)
-  volume.gain.linearRampToValueAtTime(0.28, now + 0.015)
-  volume.gain.exponentialRampToValueAtTime(0.0001, now + 1.6)
-  tone.connect(volume).connect(audio.destination)
-  tone.start()
-  tone.stop(now + 1.6)
-}
-
-function tick() {
-  if (document.hidden) return reset()
-  remaining = Math.max(0, deadline - performance.now())
-  if (remaining > 0) return render()
-  stop()
-  chime()
-}
-
-byId('start').onclick = () => {
-  if (document.hidden || interval !== null) return
-  tone?.disconnect()
-  byId('warning').textContent = ''
-  // Unlock audio within the tap, before the countdown finishes.
-  try {
-    audio ??= new AudioContext()
-    audio.resume().catch(() => { byId('warning').textContent = 'Sound unavailable.' })
-  } catch {
-    byId('warning').textContent = 'Sound unavailable.'
-  }
-  if (!remaining) remaining = duration
-  deadline = performance.now() + remaining
-  interval = setInterval(tick, 100)
-  render()
-  keepAwake(interval)
-}
-byId('pause').onclick = () => {
-  remaining = Math.max(0, deadline - performance.now())
-  stop()
-}
-byId('reset').onclick = reset
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (interval !== null || tone)) reset()
-})
-window.addEventListener('pagehide', reset)
-reset()
-
-byId('mode').textContent = navigator.standalone ||
-  matchMedia('(display-mode: standalone)').matches ? 'Yes' : 'No'
-
-async function setupOffline() {
-  const status = byId('offline')
-  function checkCache() {
-    const worker = navigator.serviceWorker.controller
-    if (!worker) return
-    const channel = new MessageChannel()
-    channel.port1.onmessage = event => {
-      status.textContent = event.data ? 'Ready' : 'Incomplete'
-      channel.port1.close()
+  const minutes = Math.floor(seconds / 60)
+  $('minutes').textContent = prefs.duration === 5 ? minutes : pad(minutes)
+  $('seconds').textContent = ':' + pad(seconds % 60)
+  $('surface').ariaLabel = 'Pause, ' + minutes + ' minutes ' + seconds % 60 + ' seconds'
+  if (!left) {
+    enter('completed')
+    $('surface').ariaLabel = 'Finish'
+    if (prefs.closing === 'none') {
+      finishDelay = setTimeout(home, 500)
+    } else {
+      // Recover if an interrupted audio device never sends an ended event.
+      finishDelay = setTimeout(home, 11000)
+      strike(prefs.closing, home)
     }
-    worker.postMessage('check', [channel.port2])
+    return
   }
-  setTimeout(() => {
-    if (status.textContent === 'Checking…') status.textContent = 'Reconnect and reload'
-  }, 15000)
-  try {
-    navigator.serviceWorker.addEventListener('controllerchange', checkCache)
-    await navigator.serviceWorker.register('./sw.js')
-    checkCache()
-  } catch {
-    status.textContent = 'Unavailable'
+  const elapsed = prefs.duration * 60000 - left
+  if (elapsed >= nextBell) {
+    const period = +prefs.interval * 60000
+    nextBell = (Math.floor(elapsed / period) + 1) * period
+    strike(prefs.middle)
   }
 }
-setupOffline()
+$('surface').onclick = () => {
+  if (state === 'completed') return home()
+  if (state === 'paused') return resume()
+  tick()
+  if (!active()) return
+  enter('paused')
+  $('surface').ariaLabel = 'Resume'
+}
+function resume() {
+  if (state !== 'paused' || document.hidden) return
+  unlock()
+  deadline = performance.now() + left
+  enter(phase)
+  tick()
+}
+$('start').onclick = start
+$('resume').onclick = resume
+$('exit').onclick = home
+$('gear').onclick = () => { enter('settings'); $('close').focus({preventScroll:true}) }
+$('close').onclick = () => { home(); $('gear').focus({preventScroll:true}) }
+document.onkeydown = event => {
+  if (event.key === 'Escape' && state === 'settings') $('close').click()
+}
+systemDark.onchange = () => { if (['ready','settings'].includes(state)) theme() }
+document.addEventListener('visibilitychange', () => { if (document.hidden) home() })
+window.addEventListener('pagehide', home)
+
+// Keep the minutes on their baseline. Slide by half the width change.
+const dial = $('dial')
+const slider = $('duration')
+function align() {
+  const width = id => $(id).getBoundingClientRect().width
+  const unit = width('readout') - width('minutes')
+  const shift = (unit - width('seconds') + (prefs.duration === 5 ? width('minutes') : 0)) / 2
+  dial.style.setProperty('--shift', shift + 'px')
+  dial.style.setProperty('--tail', (shift - unit) + 'px')
+}
+function showDuration() {
+  slider.value = prefs.duration
+  slider.setAttribute('aria-valuetext', prefs.duration + ' minutes')
+  $('minutes').textContent = prefs.duration
+  dial.classList.toggle('single', prefs.duration === 5)
+  $('seconds').textContent = ':00'
+  align()
+}
+new ResizeObserver(align).observe($('readout'))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+function adjust(value) {
+  const next = Math.max(5, Math.min(60, value))
+  if (next === prefs.duration) return
+  const offset = next > prefs.duration ? 7 : -7
+  prefs.duration = next
+  showDuration()
+  save()
+  if (!reduced.matches) $('minutes').animate(
+    [{ translate: '0 ' + offset + 'px', opacity: .66 }, { translate: '0 0', opacity: 1 }],
+    { duration: 140, easing: 'ease-out' })
+}
+// Preserve the native range for keyboard and assistive technology.
+slider.oninput = () => adjust(+slider.value)
+let anchor
+dial.onpointerdown = event => {
+  if (state !== 'ready' || !event.isPrimary || event.button !== 0) return
+  event.preventDefault()
+  dial.setPointerCapture(event.pointerId)
+  anchor = event.clientY
+}
+dial.onpointermove = event => {
+  if (state !== 'ready' || !dial.hasPointerCapture(event.pointerId)) return
+  const steps = Math.trunc((anchor - event.clientY) / 30)
+  if (steps) {
+    adjust(prefs.duration + 5 * steps)
+    anchor -= steps * 30
+  }
+}
+home()
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {})
+}
