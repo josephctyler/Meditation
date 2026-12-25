@@ -128,18 +128,23 @@ function enter(next) {
   const paused = state === 'paused'
   $('settings').hidden = state !== 'settings'
   document.querySelector('main').hidden = state === 'settings'
-  $('gear').disabled = $('start').disabled = $('duration').disabled = !ready
-  $('actions').inert = !paused
+  $('gear').disabled = !ready && !paused
+  $('gear').setAttribute('aria-label', paused ? 'End session and open settings' : 'Settings')
+  $('start').disabled = $('duration').disabled = !ready
+  $('exit').disabled = !paused
   $('surface').hidden = ready || state === 'settings'
   $('dial').classList.toggle('clock', phase === 'meditating' && !ready)
   if (active()) pulse = setInterval(tick, 100)
   wake()
 }
-function home() {
+function endSession(destination) {
   silence()
   phase = null
-  enter('ready')
+  enter(destination)
   theme()
+}
+function home() {
+  endSession('ready')
   showDuration()
 }
 function start() {
@@ -186,7 +191,7 @@ function tick() {
       finishDelay = setTimeout(home, 500)
     } else {
       // Recover if an interrupted audio device never sends an ended event.
-      finishDelay = setTimeout(home, 11000)
+      finishDelay = setTimeout(home, 15000)
       strike(prefs.closing, home)
     }
     return
@@ -214,9 +219,8 @@ function resume() {
   tick()
 }
 $('start').onclick = start
-$('resume').onclick = resume
 $('exit').onclick = home
-$('gear').onclick = () => { enter('settings'); $('close').focus({preventScroll:true}) }
+$('gear').onclick = () => { endSession('settings'); $('close').focus({preventScroll:true}) }
 $('close').onclick = () => { home(); $('gear').focus({preventScroll:true}) }
 document.onkeydown = event => {
   if (event.key === 'Escape' && state === 'settings') $('close').click()
@@ -230,10 +234,8 @@ const dial = $('dial')
 const slider = $('duration')
 function align() {
   const width = id => $(id).getBoundingClientRect().width
-  const unit = width('readout') - width('minutes')
-  const shift = (unit - width('seconds') + (prefs.duration === 5 ? width('minutes') : 0)) / 2
+  const shift = (-width('seconds') + (prefs.duration === 5 ? width('minutes') : 0)) / 2
   dial.style.setProperty('--shift', shift + 'px')
-  dial.style.setProperty('--tail', (shift - unit) + 'px')
 }
 function showDuration() {
   slider.value = prefs.duration

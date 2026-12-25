@@ -29,18 +29,15 @@
       </svg>
     </button>
     <div id="dial">
-      <div id="readout" aria-hidden="true"><span id="minutes">20</span><span id="unit">min</span><span id="seconds">:00</span></div>
+      <div id="readout" aria-hidden="true"><span id="minutes">20</span><span id="seconds">:00</span></div>
       <input id="duration" type="range" aria-label="Duration in minutes" min="5" max="60" step="5" value="20">
     </div>
     <button id="surface" hidden></button>
     <div id="lower">
       <button id="start">Start</button>
       <span id="count" aria-hidden="true"></span>
-      <div id="actions">
-        <button id="resume" aria-label="Resume"><svg><use href="#play"/></svg></button>
-        <button id="exit" aria-label="Exit"><svg><use href="#cross"/></svg></button>
-      </div>
     </div>
+    <button id="exit" aria-label="Exit"><svg><use href="#cross"/></svg></button>
   </main>
   <section id="settings" hidden aria-labelledby="heading">
     <h1 id="heading">Settings</h1>
