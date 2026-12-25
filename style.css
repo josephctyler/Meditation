@@ -2,13 +2,11 @@
 :root {
   color-scheme: light;
   --paper: white; --ink: #171717; --muted: #696969; --pause: #ededed;
-  --button: #626262; --label: white;
   --ease: cubic-bezier(.2,.75,.25,1);
 }
 :root.dark {
   color-scheme: dark;
   --paper: black; --ink: #f5f5f5; --muted: #aaa; --pause: #191919;
-  --button: #ddd; --label: #151515;
 }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
@@ -41,7 +39,8 @@ body > svg { position: absolute; width: 0; height: 0 }
   top: 45%; font-size: min(28vw, 120px, 32svh); font-weight: 200;
   font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: 1.2;
 }
-#readout { display: flex; align-items: baseline; white-space: nowrap }
+/* Offset half the trailing negative letter spacing to center the visible digits. */
+#readout { position: relative; left: -.0225em; display: flex; align-items: baseline; white-space: nowrap }
 [data-state=ready] #dial::before { content: ''; position: absolute; inset: 0 -32px }
 #minutes, #seconds { transition: transform 430ms var(--ease), opacity 320ms }
 #seconds { position: absolute; left: 100%; opacity: 0; pointer-events: none }
@@ -54,14 +53,10 @@ body > svg { position: absolute; width: 0; height: 0 }
 #surface { position: absolute; inset: 0; width: 100%; height: 100% }
 #lower { top: 80%; pointer-events: none }
 #lower > * { grid-area: 1/1; transition: opacity .22s, transform .16s }
-#start { background: var(--button); color: var(--label); border-radius: 50px;
-  width: 132px; height: 64px; font-size: 19px; font-weight: 500 }
+#start { width: 76px; height: 76px }
+#start svg { width: 44px; height: 44px }
 #count { font-size: 40px; font-weight: 300; color: var(--muted); font-variant-numeric: tabular-nums }
-#exit {
-  position: absolute; right: calc(29% - 36px); bottom: calc(18% - 36px);
-  width: 72px; height: 72px;
-}
-#exit svg { width: 30px; height: 30px }
+#exit { left: 12px; right: auto }
 #gear { z-index: 1 }
 #gear, #start, #count, #exit { opacity: 0; pointer-events: none }
 [data-state=ready] :is(#gear,#start), [data-state=paused] :is(#gear,#exit) {
