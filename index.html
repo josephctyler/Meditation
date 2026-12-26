@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Meditation</title>
+  <title>Meditation Timer</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" href="./icon-192.png">
@@ -21,6 +21,7 @@
       <path d="M5 5L27 27M27 5L5 27" stroke-width="2.6"/>
     </symbol>
   </svg>
+  <h1 class="appTitle">Meditation Timer</h1>
   <main>
     <button id="gear" class="corner" aria-label="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -29,8 +30,10 @@
       </svg>
     </button>
     <div id="dial">
+      <button class="hint" id="increase" aria-label="Add five minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
       <div id="readout" aria-hidden="true"><span id="minutes">20</span><span id="seconds">:00</span></div>
       <input id="duration" type="range" aria-label="Duration in minutes" min="5" max="60" step="5" value="20">
+      <button class="hint" id="decrease" aria-label="Subtract five minutes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     </div>
     <button id="surface" hidden></button>
     <div id="lower">
@@ -40,7 +43,7 @@
     <button id="exit" class="corner" aria-label="Exit"><svg><use href="#cross"/></svg></button>
   </main>
   <section id="settings" hidden aria-labelledby="heading">
-    <h1 id="heading">Settings</h1>
+    <h2 id="heading">Settings</h2>
     <button id="close" class="corner" aria-label="Close settings"><svg><use href="#cross"/></svg></button>
     <div id="rows"></div>
     <button id="share" class="row">

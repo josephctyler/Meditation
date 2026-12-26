@@ -1,7 +1,9 @@
 // Bump this version whenever a cached file changes.
 const prefix = 'meditation-' + self.registration.scope + '-'
-const version = prefix + '7'
-const assets = ['index.html', 'timer.js', 'style.css', 'bowl.wav', 'chime.wav', 'gong.wav', 'temple.wav', 'manifest.webmanifest',
+const version = prefix + '8'
+const audition = ['listen.html', 'listen-415135.wav', 'listen-193022.wav',
+  'listen-482646.wav', 'listen-553049.wav', 'listen-449952.wav']
+const assets = [...audition, 'index.html', 'timer.js', 'style.css', 'bowl.wav', 'chime.wav', 'gong.wav', 'temple.wav', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png']
 
 self.addEventListener('install', event => {
@@ -22,7 +24,11 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request
   if (request.method !== 'GET') return
-  const key = request.mode === 'navigate' ? 'index.html' : request
+  const url = new URL(request.url)
+  const file = url.pathname.split('/').pop()
+  const local = url.href.startsWith(self.registration.scope)
+  const key = local && audition.includes(file) ? file :
+    request.mode === 'navigate' ? 'index.html' : request
   event.respondWith(caches.match(key, { cacheName: version })
     .then(hit => hit || fetch(request)))
 })

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meditation Timer · Bell samples</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <style>
+    .appTitle { position: static }
+    body { padding: env(safe-area-inset-top) max(22px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); max-width: 460px; margin: auto }
+    h2 { font-size: 26px; letter-spacing: -.03em; font-weight: 500; margin: 2.5svh 0 3svh }
+    .sample { display: flex; gap: 15px; width: 100%; height: clamp(62px,10svh,84px); text-align: left }
+    .letter { color: var(--muted); width: 20px; font-size: 15px }
+    .length { margin-left: auto; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums }
+    .sample svg { width: 23px; height: 23px; fill: currentColor; stroke: none }
+    .sample[aria-pressed=false] rect, .sample[aria-pressed=true] path { display: none }
+    details { margin-top: 18px; font-size: 14px; color: var(--muted); line-height: 1.7 }
+    summary { cursor: pointer; padding: 10px 0 }
+    a { color: inherit; text-underline-offset: 3px }
+    #notice:empty { display: none }
+  </style>
+</head>
+<body>
+  <h1 class="appTitle">Meditation Timer</h1>
+  <h2>Bell samples</h2>
+  <div id="choices"></div>
+  <p id="notice" role="status"></p>
+  <details>
+    <summary>Recording credits</summary>
+    <p>Free <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> recordings from Freesound. These excerpts use the high-quality previews, trimmed and level-adjusted for comparison. The gong plays at a lower pitch.</p>
+    <div id="credits"></div>
+  </details>
+  <script>
+    const scheme = matchMedia('(prefers-color-scheme: dark)')
+    function appearance() {
+      let mode
+      try { mode = JSON.parse(localStorage.getItem('meditation'))?.appearance } catch {}
+      document.documentElement.classList.toggle('dark', mode === 'dark' || (mode !== 'light' && scheme.matches))
+    }
+    appearance()
+    scheme.onchange = appearance
+    const samples = [
+      ['A', 'Low singing bowl', 9, 415135, 's-light'],
+      ['B', 'Small Tibetan bowl', 7, 193022, 'Truthiswithin'],
+      ['C', 'Soft gong', 5.3, 482646, 'Joao_Janz'],
+      ['D', 'Clear Tibetan bowl', 9, 553049, 'itinerantmonk108'],
+      ['E', 'Bright overtone', 6, 449952, 'steffcaffrey']
+    ]
+    const notice = document.getElementById('notice')
+    let context, current, source, request = 0
+    function stop() {
+      request++
+      if (source) {
+        source.onended = null
+        source.stop()
+        source.disconnect()
+        source = null
+      }
+      if (current) current.setAttribute('aria-pressed', 'false')
+      current = null
+    }
+    async function play(button, id) {
+      const wasPlaying = current === button
+      stop()
+      if (wasPlaying) return
+      const ticket = request
+      current = button
+      button.setAttribute('aria-pressed', 'true')
+      notice.textContent = ''
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
+      try {
+        context ??= new AudioContext()
+        await context.resume()
+        const file = await fetch('./listen-' + id + '.wav')
+        const sound = await context.decodeAudioData(await file.arrayBuffer())
+        if (ticket !== request || document.hidden) return
+        source = context.createBufferSource()
+        source.buffer = sound
+        source.connect(context.destination)
+        source.onended = stop
+        source.start()
+      } catch {
+        if (ticket !== request) return
+        stop()
+        notice.textContent = 'Could not play this sample. Reconnect and try again.'
+      }
+    }
+    for (const [letter, name, seconds, id, artist] of samples) {
+      const button = document.createElement('button')
+      button.className = 'sample'
+      button.setAttribute('aria-pressed', 'false')
+      button.innerHTML = `<span class="letter">${letter}</span><span>${name}</span>
+        <span class="length">${seconds} s</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5Q6 2 7.5 3L21 11Q22.5 12 21 13L7.5 21Q6 22 6 20Z"/><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`
+      button.onclick = () => play(button, id)
+      document.getElementById('choices').append(button)
+      const link = document.createElement('a')
+      link.href = 'https://freesound.org/people/' + artist + '/sounds/' + id + '/'
+      link.textContent = letter + ' · ' + artist
+      document.getElementById('credits').append(link, document.createElement('br'))
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop() })
+    window.addEventListener('pagehide', stop)
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
+  </script>
+</body>
+</html>

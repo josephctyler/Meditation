@@ -181,6 +181,7 @@ function enter(next) {
   $('gear').disabled = !ready && !paused
   $('gear').setAttribute('aria-label', paused ? 'End session and open settings' : 'Settings')
   $('start').disabled = $('duration').disabled = !ready
+  if (!ready) $('increase').disabled = $('decrease').disabled = true
   $('exit').disabled = !paused
   $('surface').hidden = ready || state === 'settings'
   $('dial').classList.toggle('clock', phase === 'preparing' || phase === 'meditating')
@@ -290,6 +291,8 @@ function align() {
 }
 function showDuration() {
   $('sessionLength').value = slider.value = prefs.duration
+  $('increase').disabled = prefs.duration >= 60
+  $('decrease').disabled = prefs.duration <= 5
   slider.setAttribute('aria-valuetext', prefs.duration + ' minutes')
   $('minutes').textContent = prefs.duration
   dial.classList.toggle('single', prefs.duration === 5)
@@ -311,17 +314,25 @@ function adjust(value) {
 }
 // Preserve the native range for keyboard and assistive technology.
 slider.oninput = () => adjust(+slider.value)
-let anchor
+let anchor, dragged
+for (const [id, step] of [['increase', 5], ['decrease', -5]]) {
+  $(id).onclick = event => {
+    if (state === 'ready' && (!dragged || event.detail === 0)) adjust(prefs.duration + step)
+  }
+}
 dial.onpointerdown = event => {
   if (state !== 'ready' || !event.isPrimary || event.button !== 0) return
   event.preventDefault()
-  dial.setPointerCapture(event.pointerId)
+  dragged = false
+  const target = event.target.closest('.hint') || dial
+  target.setPointerCapture(event.pointerId)
   anchor = event.clientY
 }
 dial.onpointermove = event => {
-  if (state !== 'ready' || !dial.hasPointerCapture(event.pointerId)) return
+  if (state !== 'ready' || !event.target.hasPointerCapture(event.pointerId)) return
   const steps = Math.trunc((anchor - event.clientY) / 30)
   if (steps) {
+    dragged = true
     adjust(prefs.duration + 5 * steps)
     anchor -= steps * 30
   }
