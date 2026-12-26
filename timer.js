@@ -333,7 +333,7 @@ function tick() {
   }
   const minutes = Math.floor(seconds / 60)
   $('minutes').textContent = prefs.duration === 5 ? minutes : pad(minutes)
-  $('seconds').textContent = ':' + pad(seconds % 60)
+  $('seconds').textContent = pad(seconds % 60)
   $('surface').ariaLabel = 'Pause, ' + minutes + ' minutes ' + seconds % 60 + ' seconds'
   if (!left) {
     enter('completed')
@@ -399,7 +399,7 @@ function showDuration() {
   slider.setAttribute('aria-valuetext', prefs.duration + ' minutes')
   $('minutes').textContent = prefs.duration
   dial.classList.toggle('single', prefs.duration === 5)
-  $('seconds').textContent = ':00'
+  $('seconds').textContent = '00'
   align()
 }
 new ResizeObserver(align).observe($('readout'))

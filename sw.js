@@ -1,6 +1,6 @@
 // Bump this version whenever a cached file changes.
 const prefix = 'meditation-' + self.registration.scope + '-'
-const version = prefix + '17'
+const version = prefix + '18'
 const audition = ['listen.html', 'listen-415135.wav', 'listen-193022.wav',
   'listen-482646.wav', 'listen-553049.wav', 'listen-449952.wav']
 const assets = [...audition, 'index.html', 'timer.js', 'style.css', 'chime.wav', 'temple.wav', 'manifest.webmanifest',

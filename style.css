@@ -44,6 +44,14 @@ body > svg { position: absolute; width: 0; height: 0 }
 [data-state=ready] #dial::before { content: ''; position: absolute; inset: 0 -32px }
 #minutes, #seconds { transition: transform 430ms var(--ease), opacity 320ms }
 #seconds { position: absolute; left: 100%; opacity: 0; pointer-events: none }
+/* Center the dots on the digit height, measured up from the baseline. */
+#seconds::before {
+  content: ''; display: inline-block; vertical-align: baseline; position: relative; left: .0225em;
+  width: .22em; height: .72em; height: 1cap;
+  background:
+    radial-gradient(circle at 50% 26%, currentColor .036em, transparent .045em),
+    radial-gradient(circle at 50% 74%, currentColor .036em, transparent .045em);
+}
 .clock #minutes { transform: translateX(var(--shift)) }
 .clock #seconds { transform: translateX(var(--shift)); opacity: 1 }
 
@@ -119,7 +127,7 @@ body:has(dialog[open]) .appTitle { opacity: .5 }
 .row > span:last-child { margin-left: auto; text-align: right }
 .choices {
   position: fixed; inset: auto; margin: 0; padding: 0; border: 0;
-  width: max-content; min-width: min(180px, 47vw); max-height: none; overflow: hidden;
+  width: max-content; max-height: none; overflow: hidden;
   color: var(--ink); background: var(--paper); border-radius: 17px;
   box-shadow: 0 6px 28px #0002, 0 0 0 1px #0000000a;
 }
