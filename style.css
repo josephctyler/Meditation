@@ -51,18 +51,26 @@ body > svg { position: absolute; width: 0; height: 0 }
   opacity: 0; pointer-events: none; touch-action: none }
 #dial:has(:focus-visible) { outline: 2px solid var(--muted); outline-offset: 5px }
 #surface { position: absolute; inset: 0; width: 100%; height: 100% }
-#lower { top: 80%; pointer-events: none }
-#lower > * { grid-area: 1/1; transition: opacity .22s, transform .16s }
-#start { width: 76px; height: 76px }
-#start svg { width: 44px; height: 44px }
-#count { font-size: 48px; font-weight: 300; color: var(--muted); font-variant-numeric: tabular-nums }
+#lower { top: 84%; pointer-events: none }
+#start {
+  width: 110px; height: 110px; border-radius: 50%;
+  transition: opacity .24s, transform .12s var(--ease), background-color .12s;
+}
+button#start:active { transform: scale(.89); background: var(--pause) }
+#start svg { width: 54px; height: 54px }
+#count {
+  position: absolute; bottom: 50%; transform: translateY(50%);
+  margin-bottom: min(14svh, 124px);
+  font-size: min(48px, 10svh); font-weight: 300; color: var(--muted);
+  font-variant-numeric: tabular-nums; transition: opacity .18s;
+}
 #exit { left: 12px; right: auto }
 #gear { z-index: 1 }
 #gear, #start, #count, #exit { opacity: 0; pointer-events: none }
 [data-state=ready] :is(#gear,#start), [data-state=paused] :is(#gear,#exit) {
   opacity: 1; pointer-events: auto;
 }
-[data-state=preparing] #count { opacity: 1 }
+[data-state=preparing] #count { opacity: 1; transition-delay: .27s }
 #settings { padding: 0 clamp(20px,6vw,36px) 20px; overflow: auto }
 #settings header {
   position: sticky; top: 0; z-index: 1; height: 76px; margin-bottom: 14px;
@@ -103,6 +111,7 @@ body > svg { position: absolute; width: 0; height: 0 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
   button:active { transform: none !important }
+  [data-state=preparing] #count { transition-delay: 0s }
 }
 .single #minutes::before {
   content: '0'; position: absolute; right: 100%; opacity: 0; transition: opacity .3s;
@@ -141,8 +150,7 @@ body > svg { position: absolute; width: 0; height: 0 }
 #increase { bottom: calc(100% - 12px) }
 #decrease { top: calc(100% - 12px) }
 #decrease::after { transform: rotate(180deg) }
-[data-state=ready] .hint { opacity: .16 }
-[data-state=ready] .hint:not(:disabled) { pointer-events: auto }
+[data-state=ready] .hint:not(:disabled) { opacity: .16; pointer-events: auto }
 [data-state=ready] .hint:not(:disabled):active { opacity: .25 }
 [data-state=settings] .appTitle { background: var(--paper); inset-inline: 68px }
 @media (max-height: 600px) {
@@ -153,7 +161,8 @@ body > svg { position: absolute; width: 0; height: 0 }
   .appTitle, #settings header { height: 52px }
   #close { top: 0 }
   #dial { top: 48%; font-size: 24svh }
-  #lower { top: 85% }
+  #start { width: 96px; height: min(88px, 28svh) }
+  #start svg { width: 48px; height: 48px }
   .hint { height: 38px }
 }
 @media (max-width: 409px) {

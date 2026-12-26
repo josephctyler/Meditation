@@ -250,6 +250,13 @@ function home() {
 }
 function start() {
   if (state !== 'ready' || document.hidden) return
+  if (!reduced.matches) {
+    $('start').animate([
+      { transform: getComputedStyle($('start')).transform, opacity: 1 },
+      { transform: 'scale(.9)', backgroundColor: 'var(--pause)', opacity: 1, offset: .25 },
+      { transform: 'scale(1.08)', backgroundColor: 'transparent', opacity: 0 }
+    ], { duration: 270, easing: 'ease-out' })
+  }
   unlock()
   for (const key of ['prepBell', 'sessionBell', 'closing']) {
     if (context && prefs[key] !== 'none') buffer(prefs[key])
