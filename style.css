@@ -100,18 +100,26 @@ select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; heigh
   position: fixed; top: env(safe-area-inset-top);
   inset-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   height: 76px; margin: 0; display: grid; place-items: center;
-  color: var(--muted); letter-spacing: -.02em; font-weight: 450; font-size: 18px;
+  color: var(--muted); letter-spacing: -.015em; font-weight: 350;
+  font-size: clamp(20px, 6vw, 22px); white-space: nowrap;
   pointer-events: none; z-index: 2;
 }
 .hint {
-  position: absolute; left: calc(50% - 32px); width: 64px; height: 48px;
-  color: var(--ink); opacity: 0; pointer-events: none; z-index: 1;
+  position: absolute; width: min(55vw, 230px, 56svh); left: 50%; translate: -50%;
+  height: 48px; color: var(--ink); opacity: 0; pointer-events: none;
 }
-.hint svg { width: 23px; height: 23px; stroke-width: 1.45 }
-#increase { bottom: calc(100% - 6px) }
-#decrease { top: calc(100% - 6px) }
-[data-state=ready] .hint:not(:disabled) { opacity: .35; pointer-events: auto }
-[data-state=ready] .hint:active { opacity: .75 }
+.hint::after {
+  content: ''; position: absolute; inset: 5% 0;
+  background: radial-gradient(ellipse 50% 100% at center top, currentColor, transparent 100%);
+  mask-image: linear-gradient(transparent, black 22%, black);
+  -webkit-mask-image: linear-gradient(transparent, black 22%, black);
+}
+#increase { bottom: calc(100% - 12px) }
+#decrease { top: calc(100% - 12px) }
+#decrease::after { transform: rotate(180deg) }
+[data-state=ready] .hint { opacity: .085 }
+[data-state=ready] .hint:not(:disabled) { pointer-events: auto }
+[data-state=ready] .hint:not(:disabled):active { opacity: .15 }
 [data-state=settings] .appTitle { background: var(--paper); inset-inline: 68px }
 @media (max-height: 600px) {
   #heading { margin: 68px 0 6px; font-size: 21px }
