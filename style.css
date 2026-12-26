@@ -100,14 +100,15 @@ body:has(dialog[open]) .appTitle { opacity: .5 }
 .value, .choices button {
   position: relative; color: var(--muted); padding-right: 22px;
 }
-.value::after, .choices [aria-pressed=true]::after {
+.value::after, #soundToggle::after, .choices [aria-pressed=true]::after {
   content: ''; position: absolute; top: 50%; right: 4px;
   width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: translateY(-70%) rotate(45deg); transition: transform .22s;
 }
 [aria-haspopup=dialog][aria-expanded=true] .value { visibility: hidden }
-#soundToggle .value::after { transform: translateY(-50%) rotate(-45deg) }
-#soundToggle[aria-expanded=true] .value::after { transform: translateY(-70%) rotate(45deg) }
+#soundToggle { justify-content: flex-start; column-gap: 9px }
+#soundToggle::after { position: static; color: var(--muted); transform: rotate(-45deg) }
+#soundToggle[aria-expanded=true]::after { transform: translateY(-2px) rotate(45deg) }
 #soundPanel {
   display: grid; grid-template-rows: 0fr; opacity: 0;
   transition: grid-template-rows .25s var(--ease), opacity .18s;

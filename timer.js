@@ -301,7 +301,9 @@ async function start() {
   $('count').textContent = ''
   enter('starting')
   const transitions = [$('minutes'), $('seconds'), $('start')].flatMap(el => el.getAnimations())
-  await Promise.allSettled(transitions.map(animation => animation.finished))
+  // The animation runs inside the one-second lead-in, even with reduced motion.
+  const leadIn = new Promise(resolve => setTimeout(resolve, 1000))
+  await Promise.allSettled([leadIn, ...transitions.map(animation => animation.finished)])
   if (ticket !== playback || state !== 'starting' || document.hidden) return
   deadline = performance.now() + Number(prefs.prep) * 1000
   enter(phase)
