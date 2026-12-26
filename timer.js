@@ -37,10 +37,35 @@ function theme() {
 let expanded
 function collapse() {
   if (!expanded) return
-  expanded.setAttribute('aria-expanded', 'false')
-  expanded.nextElementSibling.inert = true
+  const button = expanded
   expanded = null
+  button.setAttribute('aria-expanded', 'false')
+  button.nextElementSibling.close()
+  button.focus({ preventScroll: true })
 }
+
+// Keep the selected line anchored to the value. Scroll inside the list
+// only where the safe area cuts off choices above or below it.
+function positionChoices() {
+  if (!expanded) return
+  const panel = expanded.nextElementSibling
+  const list = panel.firstElementChild
+  const selected = list.querySelector('[aria-pressed=true]')
+  const anchor = expanded.lastElementChild.getBoundingClientRect()
+  const bounds = $('settings').getBoundingClientRect()
+  const center = (anchor.top + anchor.bottom) / 2
+  panel.style.height = 'auto'
+  const offset = selected.offsetTop + selected.offsetHeight / 2
+  const top = Math.max(bounds.top + 6, center - offset)
+  const bottom = Math.min(bounds.bottom - 6, center - offset + list.offsetHeight)
+  panel.style.right = (document.documentElement.clientWidth - anchor.right - 8) + 'px'
+  panel.style.top = top + 'px'
+  panel.style.height = (bottom - top) + 'px'
+  list.scrollTop = top - center + offset
+  panel.style.setProperty('--origin', (center - top) + 'px')
+  list.onscroll()
+}
+window.addEventListener('resize', positionChoices)
 
 function showValue(button, value) {
   const options = button.nextElementSibling.querySelectorAll('button')
@@ -55,12 +80,10 @@ for (const [key, [label, fallback, options]] of Object.entries(fields)) {
   const id = key === 'duration' ? 'sessionLength' : key
   const field = document.createElement('div')
   field.className = 'field'
-  field.innerHTML = `<button class="row" id="${id}" aria-expanded="false" aria-controls="${id}-list">
+  field.innerHTML = `<button class="row" id="${id}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}-list">
     <span>${label}</span><span class="value"></span>
   </button>
-  <div class="choices" id="${id}-list" inert>
-    <div role="group" aria-label="${label}"></div>
-  </div>`
+  <dialog class="choices" id="${id}-list" aria-label="${label}"><div></div></dialog>`
   $('rows').append(field)
   const button = $(id)
   const panel = button.nextElementSibling
@@ -68,21 +91,24 @@ for (const [key, [label, fallback, options]] of Object.entries(fields)) {
   const valid = typeof value === typeof fallback && Object.keys(options).includes(String(value))
   prefs[key] = valid ? value : fallback
 
-  function reveal() {
-    if (expanded !== button) return
-    field.scrollIntoView({block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth'})
-  }
-  panel.ontransitionend = event => {
-    if (event.propertyName === 'grid-template-rows') reveal()
+  const list = panel.firstElementChild
+  list.onscroll = () => {
+    panel.classList.toggle('above', list.scrollTop > 1)
+    panel.classList.toggle('below', list.scrollHeight - list.scrollTop > list.clientHeight + 1)
   }
   button.onclick = () => {
-    const closing = expanded === button
-    collapse()
-    if (closing) return
     expanded = button
-    panel.inert = false
     button.setAttribute('aria-expanded', 'true')
-    if (reduced.matches) reveal()
+    panel.showModal()
+    positionChoices()
+    list.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
+  }
+  panel.onclick = event => {
+    if (event.target === panel) collapse()
+  }
+  panel.oncancel = event => {
+    event.preventDefault()
+    collapse()
   }
   for (const [value, name] of Object.entries(options)) {
     const option = document.createElement('button')
@@ -97,12 +123,10 @@ for (const [key, [label, fallback, options]] of Object.entries(fields)) {
         strike(value)
       }
       showValue(button, value)
-      button.focus({preventScroll:true})
       collapse()
       if (key === 'prep') updatePrepBell()
       save()
       theme()
-      button.scrollIntoView({block:'nearest', behavior: reduced.matches ? 'instant' : 'smooth'})
     }
   }
   showValue(button, prefs[key])
@@ -285,7 +309,8 @@ function tick() {
   lastSecond = seconds
   if (phase === 'preparing') {
     if (!left) return meditate()
-    $('count').textContent = pad(seconds)
+    // Leave the first second clear while Play fades and the clock expands.
+    $('count').textContent = seconds < 10 ? String(seconds) : ''
     $('surface').ariaLabel = 'Pause preparation, ' + seconds + ' seconds'
     return
   }
@@ -334,7 +359,7 @@ $('close').onclick = () => { home(); $('gear').focus({preventScroll:true}) }
 document.onkeydown = event => {
   if (event.key !== 'Escape' || state !== 'settings') return
   if (!expanded) return $('close').click()
-  expanded.focus()
+  event.preventDefault()
   collapse()
 }
 systemDark.onchange = () => { if (['ready','settings'].includes(state)) theme() }

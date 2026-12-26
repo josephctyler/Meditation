@@ -70,8 +70,11 @@ button#start:active { transform: scale(.89); background: var(--pause) }
 [data-state=ready] :is(#gear,#start), [data-state=paused] :is(#gear,#exit) {
   opacity: 1; pointer-events: auto;
 }
-[data-state=preparing] #count { opacity: 1; transition-delay: .27s }
+[data-state=preparing] #count:not(:empty) { opacity: 1 }
 #settings { padding: 0 clamp(20px,6vw,36px) 20px; overflow: auto }
+#settings:has(dialog[open]) { overflow: hidden }
+#settings:has(dialog[open]) .row:not([aria-expanded=true]),
+body:has(dialog[open]) .appTitle { opacity: .5 }
 #settings header {
   position: sticky; top: 0; z-index: 1; height: 76px; margin-bottom: 14px;
   background: var(--paper);
@@ -96,22 +99,46 @@ button#start:active { transform: scale(.89); background: var(--pause) }
   width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: translateY(-70%) rotate(45deg); transition: transform .22s;
 }
-[aria-expanded=true] .value::after { transform: translateY(-30%) rotate(225deg) }
+[aria-expanded=true] .value { visibility: hidden }
 .choices {
-  display: grid; grid-template-rows: 0fr; opacity: 0;
-  transition: grid-template-rows .25s var(--ease), opacity .18s;
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 0;
+  width: max-content; min-width: min(180px, 47vw); max-height: none; overflow: hidden;
+  color: var(--ink); background: var(--paper); border-radius: 17px;
+  box-shadow: 0 6px 28px #0002, 0 0 0 1px #0000000a;
 }
-.choices:not([inert]) { grid-template-rows: 1fr; opacity: 1 }
-.choices > div { min-height: 0; overflow: hidden }
+.dark .choices { background: #1b1b1b; box-shadow: 0 8px 32px #0009, 0 0 0 1px #ffffff15 }
+.choices::backdrop { background: rgb(0 0 0 / .055) }
+.dark .choices::backdrop { background: rgb(0 0 0 / .3) }
+.choices > div {
+  position: relative; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px 0; scrollbar-width: none;
+}
+.choices > div::-webkit-scrollbar { display: none }
 .choices button {
-  display: block; width: 100%; height: 46px; text-align: right; scroll-margin-top: 80px;
+  display: block; width: 100%; height: 46px; text-align: right; white-space: nowrap;
+  padding: 0 30px 0 18px; scroll-margin: 12px;
 }
-.choices [aria-pressed=true] { color: var(--ink); font-weight: 500 }
-.choices [aria-pressed=true]::after { height: 11px; transform: translateY(-60%) rotate(45deg) }
+.choices [aria-pressed=true] { color: var(--ink) }
+.choices [aria-pressed=true]::after { height: 11px; right: 12px; transform: translateY(-60%) rotate(45deg) }
+.choices::before, .choices::after {
+  content: ''; position: absolute; inset-inline: 0; height: 38px; z-index: 1;
+  pointer-events: none; opacity: 0; transition: opacity .14s;
+  background: linear-gradient(var(--paper) 5%, transparent);
+}
+.dark .choices { --paper: #1b1b1b }
+.choices::before { top: 0 }
+.choices::after { bottom: 0; transform: rotate(180deg) }
+.choices.above::before, .choices.below::after { opacity: 1 }
+@media (prefers-reduced-motion: no-preference) {
+  .choices[open] { animation: unfold .2s var(--ease) }
+  @keyframes unfold {
+    from { clip-path: inset(calc(var(--origin) - 23px) 0 calc(100% - var(--origin) - 23px) round 14px) }
+    to { clip-path: inset(-36px round 17px) }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
   button:active { transform: none !important }
-  [data-state=preparing] #count { transition-delay: 0s }
 }
 .single #minutes::before {
   content: '0'; position: absolute; right: 100%; opacity: 0; transition: opacity .3s;
