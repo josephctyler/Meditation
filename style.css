@@ -64,8 +64,15 @@ body > svg { position: absolute; width: 0; height: 0 }
 }
 [data-state=preparing] #count { opacity: 1 }
 #settings { padding: 0 clamp(20px,6vw,36px) 20px; overflow: auto }
-#heading { margin: 72px 0 10px; display: flex; align-items: center;
-  font-size: 25px; letter-spacing: -.03em; font-weight: 500 }
+#settings header {
+  position: sticky; top: 0; z-index: 1; height: 76px; margin-bottom: 14px;
+  background: var(--paper);
+}
+#close { right: calc(12px - clamp(20px,6vw,36px)) }
+#heading {
+  position: absolute; width: 1px; height: 1px; margin: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 .row { display: flex; align-items: center; min-height: clamp(56px,8svh,72px); flex-wrap: wrap }
 label { margin-right: auto }
 .select { position: relative; color: var(--muted) }
@@ -117,21 +124,23 @@ select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; heigh
 #increase { bottom: calc(100% - 12px) }
 #decrease { top: calc(100% - 12px) }
 #decrease::after { transform: rotate(180deg) }
-[data-state=ready] .hint { opacity: .085 }
+[data-state=ready] .hint { opacity: .16 }
 [data-state=ready] .hint:not(:disabled) { pointer-events: auto }
-[data-state=ready] .hint:not(:disabled):active { opacity: .15 }
+[data-state=ready] .hint:not(:disabled):active { opacity: .25 }
 [data-state=settings] .appTitle { background: var(--paper); inset-inline: 68px }
 @media (max-height: 600px) {
-  #heading { margin: 68px 0 6px; font-size: 21px }
+  #settings header { margin-bottom: 4px }
   .row { min-height: 50px }
 }
 @media (max-height: 450px) {
-  .appTitle { height: 52px }
+  .appTitle, #settings header { height: 52px }
+  #close { top: 0 }
   #dial { top: 48%; font-size: 24svh }
   #lower { top: 85% }
   .hint { height: 38px }
 }
 @media (max-width: 409px) {
+  #close { right: 0 }
   #settings { padding-inline: 12px }
   .row label, .preview + .select select { font-size: 15px }
 }
