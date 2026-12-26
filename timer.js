@@ -1,14 +1,14 @@
 'use strict'
 const $ = id => document.getElementById(id)
 const pad = n => String(n).padStart(2, '0')
-const bells = { none: 'None', bowl: 'Singing bowl', temple: 'Temple bell', chime: 'Soft chime', gong: 'Gong' }
+const bells = { none: 'None', temple: 'Temple bell', chime: 'Soft chime', 'listen-193022': 'Small Tibetan bowl' }
 const durations = {}
 for (let minutes = 5; minutes <= 60; minutes += 5) durations[minutes] = minutes + ' min'
 const fields = {
   duration: ['Meditation time', 20, durations],
   prep: ['Preparation', '10', { 0: '0 sec', 10: '10 sec' }],
   interval: ['Intervals', '0', { 0: 'None', 5: '5 min', 10: '10 min', 15: '15 min', 20: '20 min', 30: '30 min' }],
-  prepBell: ['Preparation bell', 'bowl', bells],
+  prepBell: ['Preparation bell', 'listen-193022', bells],
   sessionBell: ['Start & intervals', 'chime', bells],
   closing: ['Closing bell', 'temple', bells],
   appearance: ['Appearance', 'system', { system: 'System', light: 'Light', dark: 'Dark' }]
@@ -19,6 +19,9 @@ try { saved = JSON.parse(localStorage.getItem('meditation')) } catch {}
 if (saved && typeof saved === 'object') {
   saved.prepBell ??= saved.opening
   saved.sessionBell ??= saved.middle
+  for (const key of ['prepBell', 'sessionBell', 'closing']) {
+    if (['bowl', 'gong'].includes(saved[key])) saved[key] = 'listen-193022'
+  }
 }
 const prefs = {}
 function save() {
@@ -338,6 +341,78 @@ dial.onpointermove = event => {
   }
 }
 home()
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {})
+
+const updateButton = $('update')
+const updateStatus = $('updateStatus')
+const release = updateStatus.textContent
+const workers = navigator.serviceWorker
+let currentWorker = workers?.controller
+let pendingReload = false
+
+if (location.hash === '#updated') {
+  history.replaceState(null, '', location.pathname + location.search)
+  $('gear').click()
+  updateStatus.textContent = 'Updated · ' + release
+  updateButton.scrollIntoView({ block: 'nearest' })
+}
+
+function applyUpdate() {
+  // Never reload a meditation if the user left Settings during the download.
+  if (state !== 'settings' || document.hidden) return
+  updateStatus.textContent = 'Reloading…'
+  history.replaceState(null, '', '#updated')
+  location.reload()
+}
+
+if (workers) {
+  workers.addEventListener('controllerchange', () => {
+    if (currentWorker && workers.controller && workers.controller !== currentWorker) {
+      pendingReload = true
+      updateStatus.textContent = 'Tap to reload'
+      if (updateButton.disabled) applyUpdate()
+      updateButton.disabled = false
+    }
+    currentWorker = workers.controller
+  })
+  workers.register('./sw.js', { updateViaCache: 'none' }).catch(() => {})
+} else updateButton.hidden = true
+
+updateButton.onclick = async () => {
+  if (pendingReload) return applyUpdate()
+  if (!navigator.onLine) {
+    updateStatus.textContent = 'Offline · ' + release
+    return
+  }
+  updateButton.disabled = true
+  updateStatus.textContent = 'Checking…'
+  let expired = false
+  const timeout = setTimeout(() => {
+    expired = true
+    updateButton.disabled = false
+    if (!pendingReload) updateStatus.textContent = 'Timed out · Retry'
+  }, 30000)
+  try {
+    const registration = await workers.register('./sw.js', { updateViaCache: 'none' })
+    if (!registration.installing && !registration.waiting) await registration.update()
+    if (expired || pendingReload) return
+    const next = registration.installing || registration.waiting || registration.active
+    if (!next) throw new Error('No worker')
+    if (next.state !== 'activated') {
+      updateStatus.textContent = 'Installing…'
+      await new Promise((resolve, reject) => {
+        function check() {
+          if (next.state === 'redundant') reject()
+          if (next.state === 'activated') resolve()
+        }
+        next.addEventListener('statechange', check)
+        check()
+      })
+    }
+    if (!expired && !pendingReload) updateStatus.textContent = 'Up to date · ' + release
+  } catch {
+    if (!expired && !pendingReload) updateStatus.textContent = navigator.onLine ? 'Failed · Retry' : 'Offline · ' + release
+  } finally {
+    clearTimeout(timeout)
+    if (!expired) updateButton.disabled = false
+  }
 }

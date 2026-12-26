@@ -1,15 +1,15 @@
 // Bump this version whenever a cached file changes.
 const prefix = 'meditation-' + self.registration.scope + '-'
-const version = prefix + '8'
+const version = prefix + '9'
 const audition = ['listen.html', 'listen-415135.wav', 'listen-193022.wav',
   'listen-482646.wav', 'listen-553049.wav', 'listen-449952.wav']
-const assets = [...audition, 'index.html', 'timer.js', 'style.css', 'bowl.wav', 'chime.wav', 'gong.wav', 'temple.wav', 'manifest.webmanifest',
+const assets = [...audition, 'index.html', 'timer.js', 'style.css', 'chime.wav', 'temple.wav', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache =>
     cache.addAll(assets.map(path => new Request(path, { cache: 'reload' })))
-  ))
+  ).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', event => {
