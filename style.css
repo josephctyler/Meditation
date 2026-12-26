@@ -21,7 +21,7 @@ main, #settings {
   max-width: 560px; margin-inline: auto;
 }
 main { touch-action: none }
-button, select { font: inherit; color: inherit; background: none; border: none;
+button { font: inherit; color: inherit; background: none; border: none;
   padding: 0; cursor: pointer; touch-action: manipulation; appearance: none }
 button { display: grid; place-items: center; width: 52px; height: 52px;
   transition: opacity .2s, transform .16s }
@@ -74,15 +74,32 @@ body > svg { position: absolute; width: 0; height: 0 }
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .row { display: flex; align-items: center; min-height: clamp(56px,8svh,72px); flex-wrap: wrap }
-label { margin-right: auto }
-.select { position: relative; color: var(--muted) }
-.select::after { content: ''; position: absolute; top: 43%; right: 3px;
+.field { scroll-margin: 80px 0 12px }
+.field .row {
+  width: 100%; height: auto; justify-content: space-between; gap: 4px;
+  scroll-margin-top: 80px;
+}
+.field button:active { transform: none; opacity: .6 }
+.value, .choices button {
+  position: relative; font-size: 16px; color: var(--muted); padding-right: 22px;
+}
+.value::after, .choices [aria-pressed=true]::after {
+  content: ''; position: absolute; top: 50%; right: 4px;
   width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg); pointer-events: none }
-select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; height: 48px; font-size: 16px }
-.preview { width: 44px; height: 48px; color: var(--muted) }
-.preview svg { width: 16px; height: 16px }
-.preview:disabled { opacity: .3 }
+  transform: translateY(-70%) rotate(45deg); transition: transform .22s;
+}
+[aria-expanded=true] .value::after { transform: translateY(-30%) rotate(225deg) }
+.choices {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows .25s var(--ease), opacity .18s;
+}
+.choices:not([inert]) { grid-template-rows: 1fr; opacity: 1 }
+.choices > div { min-height: 0; overflow: hidden }
+.choices button {
+  display: block; width: 100%; height: 46px; text-align: right; scroll-margin-top: 80px;
+}
+.choices [aria-pressed=true] { color: var(--ink); font-weight: 500 }
+.choices [aria-pressed=true]::after { height: 11px; transform: translateY(-60%) rotate(45deg) }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
   button:active { transform: none !important }
@@ -94,7 +111,7 @@ select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; heigh
 #minutes { position: relative }
 @media (max-width: 359px) {
   #settings { padding-inline: 12px }
-  .row label, #share, #update { font-size: 15px }
+  #share, #update { font-size: 15px }
 }
 #share, #update { width: 100%; justify-content: space-between }
 #copyStatus, #updateStatus { font-size: 16px; color: var(--muted) }
@@ -142,9 +159,8 @@ select { padding: 0 21px 0 4px; text-align: right; text-align-last: right; heigh
 @media (max-width: 409px) {
   #close { right: 0 }
   #settings { padding-inline: 12px }
-  .row label, .preview + .select select { font-size: 15px }
+  .field .row, .value, .choices button { font-size: 15px }
 }
 @media (max-width: 359px) {
-  .preview + .select select { font-size: 13px; padding-right: 15px }
-  .row label { font-size: 13px }
+  .field .row, .value, .choices button { font-size: 13px }
 }

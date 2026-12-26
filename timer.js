@@ -34,36 +34,82 @@ function theme() {
   document.documentElement.classList.toggle('dark', dark)
   document.querySelector('[name=theme-color]').content = dark ? '#000000' : '#ffffff'
 }
-for (const [key, [label, fallback, options]] of Object.entries(fields)) {
-  const id = key === 'duration' ? 'sessionLength' : key
-  const row = document.createElement('div')
-  row.className = 'row'
-  row.innerHTML = `<label for="${id}">${label}</label>
-    ${options === bells ? `<button class="preview" aria-label="Preview ${label.toLowerCase()}"><svg><use href="#play"/></svg></button>` : ''}
-    <div class="select"><select id="${id}"></select></div>`
-  $('rows').append(row)
-  const select = $(id)
-  for (const [value, name] of Object.entries(options)) select.add(new Option(name, value))
-  const value = saved?.[key]
-  const valid = typeof value === typeof fallback && Object.keys(options).includes(String(value))
-  select.value = prefs[key] = valid ? value : fallback
-  const preview = row.querySelector('button')
-  if (preview) {
-    preview.disabled = select.value === 'none'
-    preview.onclick = () => { unlock(); strike(prefs[key]) }
-  }
-  select.onchange = () => {
-    silence()
-    prefs[key] = key === 'duration' ? Number(select.value) : select.value
-    if (key === 'prep') updatePrepBell()
-    if (preview) preview.disabled = select.value === 'none'
-    save()
-    theme()
+let expanded
+function collapse() {
+  if (!expanded) return
+  expanded.setAttribute('aria-expanded', 'false')
+  expanded.nextElementSibling.inert = true
+  expanded = null
+}
+
+function showValue(button, value) {
+  const options = button.nextElementSibling.querySelectorAll('button')
+  for (const option of options) {
+    const selected = option.value === String(value)
+    option.setAttribute('aria-pressed', selected)
+    if (selected) button.lastElementChild.textContent = option.textContent
   }
 }
 
+for (const [key, [label, fallback, options]] of Object.entries(fields)) {
+  const id = key === 'duration' ? 'sessionLength' : key
+  const field = document.createElement('div')
+  field.className = 'field'
+  field.innerHTML = `<button class="row" id="${id}" aria-expanded="false" aria-controls="${id}-list">
+    <span>${label}</span><span class="value"></span>
+  </button>
+  <div class="choices" id="${id}-list" inert>
+    <div role="group" aria-label="${label}"></div>
+  </div>`
+  $('rows').append(field)
+  const button = $(id)
+  const panel = button.nextElementSibling
+  const value = saved?.[key]
+  const valid = typeof value === typeof fallback && Object.keys(options).includes(String(value))
+  prefs[key] = valid ? value : fallback
+
+  function reveal() {
+    if (expanded !== button) return
+    field.scrollIntoView({block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth'})
+  }
+  panel.ontransitionend = event => {
+    if (event.propertyName === 'grid-template-rows') reveal()
+  }
+  button.onclick = () => {
+    const closing = expanded === button
+    collapse()
+    if (closing) return
+    expanded = button
+    panel.inert = false
+    button.setAttribute('aria-expanded', 'true')
+    if (reduced.matches) reveal()
+  }
+  for (const [value, name] of Object.entries(options)) {
+    const option = document.createElement('button')
+    option.textContent = name
+    option.value = value
+    panel.firstElementChild.append(option)
+    option.onclick = () => {
+      silence()
+      prefs[key] = key === 'duration' ? Number(value) : value
+      if (options === bells && value !== 'none') {
+        unlock()
+        strike(value)
+      }
+      showValue(button, value)
+      button.focus({preventScroll:true})
+      collapse()
+      if (key === 'prep') updatePrepBell()
+      save()
+      theme()
+      button.scrollIntoView({block:'nearest', behavior: reduced.matches ? 'instant' : 'smooth'})
+    }
+  }
+  showValue(button, prefs[key])
+}
+
 function updatePrepBell() {
-  $('prepBell').closest('.row').hidden = prefs.prep === '0'
+  $('prepBell').parentElement.hidden = prefs.prep === '0'
 }
 updatePrepBell()
 
@@ -179,6 +225,7 @@ function enter(next) {
   const ready = state === 'ready'
   const paused = state === 'paused'
   if (state === 'settings') resetShare()
+  else collapse()
   $('settings').hidden = state !== 'settings'
   document.querySelector('main').hidden = state === 'settings'
   $('gear').disabled = !ready && !paused
@@ -278,7 +325,10 @@ $('exit').onclick = home
 $('gear').onclick = () => { endSession('settings'); $('close').focus({preventScroll:true}) }
 $('close').onclick = () => { home(); $('gear').focus({preventScroll:true}) }
 document.onkeydown = event => {
-  if (event.key === 'Escape' && state === 'settings') $('close').click()
+  if (event.key !== 'Escape' || state !== 'settings') return
+  if (!expanded) return $('close').click()
+  expanded.focus()
+  collapse()
 }
 systemDark.onchange = () => { if (['ready','settings'].includes(state)) theme() }
 document.addEventListener('visibilitychange', () => { if (document.hidden) home() })
@@ -293,7 +343,8 @@ function align() {
   dial.style.setProperty('--shift', shift + 'px')
 }
 function showDuration() {
-  $('sessionLength').value = slider.value = prefs.duration
+  showValue($('sessionLength'), prefs.duration)
+  slider.value = prefs.duration
   $('increase').disabled = prefs.duration >= 60
   $('decrease').disabled = prefs.duration <= 5
   slider.setAttribute('aria-valuetext', prefs.duration + ' minutes')
