@@ -48,12 +48,19 @@
       <button id="close" class="corner" aria-label="Close settings"><svg><use href="#cross"/></svg></button>
     </header>
     <div id="rows"></div>
+    <div class="field" id="sounds">
+      <button class="row" id="soundToggle" aria-expanded="false" aria-controls="soundPanel">
+        <span>Sounds</span><span class="value" aria-hidden="true"></span>
+      </button>
+      <div id="soundPanel" inert><div id="soundRows"></div></div>
+    </div>
+    <div id="appearanceRow"></div>
     <button id="share" class="row">
       <span>Share</span><span id="copyStatus" aria-live="polite">Copy link</span>
     </button>
     <input id="shareLink" aria-label="Link to copy" readonly hidden>
     <button id="update" class="row">
-      <span>Check for updates</span><span id="updateStatus" role="status">v14</span>
+      <span>Check for updates</span><span id="updateStatus" role="status">v15</span>
     </button>
   </section>
 </body>

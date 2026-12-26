@@ -70,7 +70,7 @@ button#start:active { transform: scale(.89); background: var(--pause) }
 [data-state=ready] :is(#gear,#start), [data-state=paused] :is(#gear,#exit) {
   opacity: 1; pointer-events: auto;
 }
-[data-state=preparing] #count:not(:empty) { opacity: 1 }
+[data-state=preparing] #count:not(:empty) { opacity: 1; transition-duration: 0s }
 #settings { padding: 0 clamp(20px,6vw,36px) 20px; overflow: auto }
 #settings:has(dialog[open]) { overflow: hidden }
 #settings:has(dialog[open]) .row:not([aria-expanded=true]),
@@ -99,7 +99,19 @@ body:has(dialog[open]) .appTitle { opacity: .5 }
   width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
   transform: translateY(-70%) rotate(45deg); transition: transform .22s;
 }
-[aria-expanded=true] .value { visibility: hidden }
+[aria-haspopup=dialog][aria-expanded=true] .value { visibility: hidden }
+#soundToggle .value::after { transform: translateY(-50%) rotate(-45deg) }
+#soundToggle[aria-expanded=true] .value::after { transform: translateY(-70%) rotate(45deg) }
+#soundPanel {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows .25s var(--ease), opacity .18s;
+}
+#soundPanel:not([inert]) { grid-template-rows: 1fr; opacity: 1 }
+#soundRows { min-height: 0; overflow: hidden; padding-left: clamp(12px, 4vw, 20px) }
+#soundRows .row { min-height: clamp(48px, 7svh, 62px) }
+#share { margin-top: clamp(16px, 4svh, 36px) }
+#sounds, #share { border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent) }
+#sounds { margin-top: 12px; padding-top: 8px }
 .choices {
   position: fixed; inset: auto; margin: 0; padding: 0; border: 0;
   width: max-content; min-width: min(180px, 47vw); max-height: none; overflow: hidden;

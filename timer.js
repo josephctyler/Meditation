@@ -84,7 +84,8 @@ for (const [key, [label, fallback, options]] of Object.entries(fields)) {
     <span>${label}</span><span class="value"></span>
   </button>
   <dialog class="choices" id="${id}-list" aria-label="${label}"><div></div></dialog>`
-  $('rows').append(field)
+  const group = options === bells ? 'soundRows' : key === 'appearance' ? 'appearanceRow' : 'rows'
+  $(group).append(field)
   const button = $(id)
   const panel = button.nextElementSibling
   const value = saved?.[key]
@@ -136,6 +137,12 @@ function updatePrepBell() {
   $('prepBell').parentElement.hidden = prefs.prep === '0'
 }
 updatePrepBell()
+
+function showSounds(open) {
+  $('soundToggle').setAttribute('aria-expanded', open)
+  $('soundPanel').inert = !open
+}
+$('soundToggle').onclick = () => showSounds($('soundPanel').inert)
 
 // Copy only the public installation URL, even from a local or offline launch.
 const shareLink = $('shareLink')
@@ -248,8 +255,10 @@ function enter(next) {
   state = document.body.dataset.state = next
   const ready = state === 'ready'
   const paused = state === 'paused'
-  if (state === 'settings') resetShare()
-  else collapse()
+  if (state === 'settings') {
+    resetShare()
+    showSounds(false)
+  } else collapse()
   $('settings').hidden = state !== 'settings'
   document.querySelector('main').hidden = state === 'settings'
   $('gear').disabled = !ready && !paused
@@ -257,7 +266,7 @@ function enter(next) {
   $('start').disabled = $('duration').disabled = !ready
   if (!ready) $('increase').disabled = $('decrease').disabled = true
   $('exit').disabled = !paused
-  $('surface').hidden = ready || state === 'settings'
+  $('surface').hidden = ready || state === 'settings' || state === 'starting'
   $('dial').classList.toggle('clock', phase === 'preparing' || phase === 'meditating')
   if (active()) pulse = setInterval(tick, 100)
   wake()
@@ -272,7 +281,7 @@ function home() {
   endSession('ready')
   showDuration()
 }
-function start() {
+async function start() {
   if (state !== 'ready' || document.hidden) return
   if (!reduced.matches) {
     $('start').animate([
@@ -286,7 +295,14 @@ function start() {
     if (context && prefs[key] !== 'none') buffer(prefs[key])
   }
   if (!+prefs.prep) return meditate()
+  // Prime the audio on the tap, then give preparation its own full ten seconds.
+  const ticket = playback
   phase = 'preparing'
+  $('count').textContent = ''
+  enter('starting')
+  const transitions = [$('minutes'), $('seconds'), $('start')].flatMap(el => el.getAnimations())
+  await Promise.allSettled(transitions.map(animation => animation.finished))
+  if (ticket !== playback || state !== 'starting' || document.hidden) return
   deadline = performance.now() + Number(prefs.prep) * 1000
   enter(phase)
   tick()
@@ -309,8 +325,7 @@ function tick() {
   lastSecond = seconds
   if (phase === 'preparing') {
     if (!left) return meditate()
-    // Leave the first second clear while Play fades and the clock expands.
-    $('count').textContent = seconds < 10 ? String(seconds) : ''
+    $('count').textContent = String(seconds)
     $('surface').ariaLabel = 'Pause preparation, ' + seconds + ' seconds'
     return
   }
